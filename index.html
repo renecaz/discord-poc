@@ -1,0 +1,1152 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Discord-like POC (GitHub Pages)</title>
+  <style>
+    :root{
+      --bg:#0f1115;
+      --panel:#141824;
+      --panel2:#101421;
+      --muted:#8b93a7;
+      --text:#e7eaf2;
+      --line:#242a3b;
+      --accent:#5865f2; /* discord-ish */
+      --good:#22c55e;
+      --warn:#f59e0b;
+      --bad:#ef4444;
+      --chip:#1b2133;
+      --shadow: 0 10px 35px rgba(0,0,0,.35);
+      --radius:16px;
+      --radius2:12px;
+      --font: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji","Segoe UI Emoji";
+    }
+    *{ box-sizing:border-box; }
+    html,body{ height:100%; }
+    body{
+      margin:0;
+      font-family:var(--font);
+      background: radial-gradient(900px 500px at 20% 10%, rgba(88,101,242,.15), transparent 60%),
+                  radial-gradient(800px 500px at 80% 30%, rgba(34,197,94,.08), transparent 60%),
+                  var(--bg);
+      color:var(--text);
+    }
+    a{ color:inherit; text-decoration:none; }
+    button, input, select, textarea{ font-family:inherit; }
+
+    .app{
+      height:100vh;
+      display:grid;
+      grid-template-columns: 72px 260px 1fr 320px;
+      gap:12px;
+      padding:12px;
+    }
+
+    .col{
+      background: rgba(20,24,36,.92);
+      border:1px solid var(--line);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      overflow:hidden;
+      display:flex;
+      flex-direction:column;
+      min-height:0;
+    }
+
+    /* Servers */
+    .servers{
+      background: rgba(16,20,33,.92);
+    }
+    .servers header{
+      padding:10px;
+      border-bottom:1px solid var(--line);
+      display:flex; align-items:center; justify-content:center;
+      gap:8px;
+    }
+    .pill{
+      width:34px; height:34px; border-radius:12px;
+      background: rgba(88,101,242,.20);
+      display:grid; place-items:center;
+      font-weight:700;
+      border:1px solid rgba(88,101,242,.35);
+    }
+    .serverList{ padding:10px; display:flex; flex-direction:column; gap:10px; overflow:auto; }
+    .serverBtn{
+      width:48px; height:48px;
+      border-radius:18px;
+      border:1px solid var(--line);
+      background: rgba(27,33,51,.9);
+      color:var(--text);
+      cursor:pointer;
+      display:grid; place-items:center;
+      transition:.15s transform, .15s border, .15s background;
+      position:relative;
+    }
+    .serverBtn:hover{ transform: translateY(-1px); border-color: rgba(88,101,242,.6); background: rgba(88,101,242,.12); }
+    .serverBtn.active{ border-color: rgba(88,101,242,.9); background: rgba(88,101,242,.18); }
+    .serverBtn .dot{
+      position:absolute; left:-6px; top:50%; transform:translateY(-50%);
+      width:6px; height:22px; border-radius:999px;
+      background: var(--accent);
+      opacity:0;
+    }
+    .serverBtn.active .dot{ opacity:1; }
+
+    .addBtn{
+      width:48px; height:48px; border-radius:18px;
+      border:1px dashed rgba(139,147,167,.35);
+      background: transparent;
+      color: var(--muted);
+      cursor:pointer;
+      display:grid; place-items:center;
+    }
+    .addBtn:hover{ border-color: rgba(34,197,94,.6); color: #baf7d0; }
+
+    /* Channels */
+    .channels header{
+      padding:12px 12px 10px;
+      border-bottom:1px solid var(--line);
+      display:flex; align-items:center; justify-content:space-between;
+      gap:8px;
+    }
+    .titleStack{ display:flex; flex-direction:column; gap:2px; }
+    .serverName{ font-weight:700; }
+    .serverMeta{ color:var(--muted); font-size:12px; }
+    .row{ display:flex; gap:8px; align-items:center; }
+    .smallBtn{
+      border:1px solid var(--line);
+      background: rgba(27,33,51,.9);
+      color:var(--text);
+      border-radius:12px;
+      padding:8px 10px;
+      cursor:pointer;
+      font-size:12px;
+    }
+    .smallBtn:hover{ border-color: rgba(88,101,242,.65); background: rgba(88,101,242,.10); }
+    .channels main{ padding:10px; overflow:auto; display:flex; flex-direction:column; gap:12px; min-height:0; }
+    .sectionLabel{
+      color: var(--muted);
+      font-size:12px;
+      letter-spacing:.08em;
+      text-transform:uppercase;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      margin-top:4px;
+    }
+    .chanList{ display:flex; flex-direction:column; gap:6px; }
+    .chanBtn{
+      width:100%;
+      text-align:left;
+      border:1px solid transparent;
+      background: transparent;
+      color: var(--text);
+      border-radius:12px;
+      padding:8px 10px;
+      cursor:pointer;
+      display:flex; align-items:center; justify-content:space-between;
+      gap:10px;
+    }
+    .chanBtn:hover{ background: rgba(88,101,242,.10); }
+    .chanBtn.active{ background: rgba(88,101,242,.18); border-color: rgba(88,101,242,.55); }
+    .chanLeft{ display:flex; align-items:center; gap:8px; min-width:0; }
+    .hash{ color: var(--muted); font-weight:800; }
+    .chanName{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .badge{
+      font-size:11px; color:#cbd5ff;
+      background: rgba(88,101,242,.18);
+      border:1px solid rgba(88,101,242,.35);
+      padding:2px 8px;
+      border-radius:999px;
+    }
+
+    /* Chat */
+    .chat header{
+      padding:12px;
+      border-bottom:1px solid var(--line);
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      background: rgba(16,20,33,.55);
+    }
+    .chatTitle{ display:flex; flex-direction:column; gap:2px; min-width:0; }
+    .chatTitle .top{
+      display:flex; align-items:center; gap:8px; min-width:0;
+      font-weight:800;
+    }
+    .chatTitle .desc{
+      color:var(--muted);
+      font-size:12px;
+      white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    }
+    .chip{
+      background: rgba(27,33,51,.95);
+      border:1px solid var(--line);
+      padding:6px 10px;
+      border-radius:999px;
+      font-size:12px;
+      display:flex; align-items:center; gap:8px;
+      color: var(--muted);
+    }
+    .dotOnline{ width:8px; height:8px; border-radius:999px; background: var(--good); box-shadow: 0 0 0 4px rgba(34,197,94,.12); }
+
+    .chat main{
+      padding:12px;
+      overflow:auto;
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+      min-height:0;
+    }
+    .msg{
+      border:1px solid rgba(36,42,59,.75);
+      background: rgba(16,20,33,.6);
+      border-radius: 14px;
+      padding:10px 10px 8px;
+    }
+    .msgTop{
+      display:flex; align-items:center; justify-content:space-between; gap:10px;
+    }
+    .author{
+      display:flex; align-items:center; gap:10px; min-width:0;
+    }
+    .avatar{
+      width:34px; height:34px; border-radius:12px;
+      background: linear-gradient(135deg, rgba(88,101,242,.35), rgba(139,92,246,.25));
+      border:1px solid rgba(88,101,242,.35);
+      display:grid; place-items:center;
+      font-weight:800;
+    }
+    .authorMeta{ display:flex; flex-direction:column; min-width:0; }
+    .nameLine{ display:flex; gap:8px; align-items:center; }
+    .name{ font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .time{ color:var(--muted); font-size:12px; }
+    .msgBody{ margin-top:8px; color:#eef1ff; line-height:1.35; white-space:pre-wrap; }
+    .msgActions{
+      display:flex; gap:6px; align-items:center;
+    }
+    .iconBtn{
+      border:1px solid var(--line);
+      background: rgba(27,33,51,.85);
+      color:var(--text);
+      border-radius:12px;
+      padding:6px 8px;
+      cursor:pointer;
+      font-size:12px;
+    }
+    .iconBtn:hover{ border-color: rgba(88,101,242,.6); background: rgba(88,101,242,.10); }
+
+    .msgFooter{
+      margin-top:8px;
+      display:flex;
+      flex-wrap:wrap;
+      gap:8px;
+      align-items:center;
+      justify-content:space-between;
+    }
+    .seenBy{
+      display:flex; flex-wrap:wrap; gap:6px; align-items:center;
+      color: var(--muted);
+      font-size:12px;
+    }
+    .seenBy .mini{
+      background: rgba(27,33,51,.9);
+      border:1px solid rgba(36,42,59,.85);
+      padding:2px 8px;
+      border-radius:999px;
+    }
+    .reactions{
+      display:flex; gap:6px; flex-wrap:wrap; align-items:center;
+    }
+    .react{
+      background: rgba(27,33,51,.9);
+      border:1px solid rgba(36,42,59,.85);
+      padding:2px 8px;
+      border-radius:999px;
+      font-size:12px;
+      cursor:pointer;
+      color:#dbe2ff;
+    }
+    .react:hover{ border-color: rgba(88,101,242,.6); }
+
+    .composer{
+      padding:12px;
+      border-top:1px solid var(--line);
+      display:flex;
+      gap:10px;
+      align-items:flex-end;
+      background: rgba(16,20,33,.55);
+    }
+    textarea{
+      flex:1;
+      min-height:44px;
+      max-height:140px;
+      resize:vertical;
+      border-radius:14px;
+      border:1px solid var(--line);
+      background: rgba(27,33,51,.85);
+      color: var(--text);
+      padding:10px;
+      outline:none;
+    }
+    textarea:focus{ border-color: rgba(88,101,242,.65); }
+    .sendBtn{
+      border:none;
+      background: var(--accent);
+      color:white;
+      padding:10px 14px;
+      border-radius:14px;
+      cursor:pointer;
+      font-weight:800;
+    }
+    .sendBtn:hover{ filter:brightness(1.05); }
+
+    /* Activity */
+    .activity header{
+      padding:12px;
+      border-bottom:1px solid var(--line);
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:8px;
+      background: rgba(16,20,33,.55);
+    }
+    .activity main{ padding:12px; overflow:auto; min-height:0; display:flex; flex-direction:column; gap:12px; }
+    .card{
+      border:1px solid rgba(36,42,59,.75);
+      background: rgba(16,20,33,.6);
+      border-radius: 16px;
+      padding:10px;
+    }
+    .card h3{ margin:0 0 8px; font-size:13px; color:#dbe2ff; letter-spacing:.02em; }
+    .people{ display:flex; flex-direction:column; gap:8px; }
+    .person{
+      display:flex; align-items:center; justify-content:space-between; gap:10px;
+      padding:8px;
+      border-radius:14px;
+      border:1px solid rgba(36,42,59,.75);
+      background: rgba(27,33,51,.6);
+    }
+    .person .left{ display:flex; align-items:center; gap:10px; min-width:0; }
+    .status{
+      display:flex; align-items:center; gap:8px; color:var(--muted); font-size:12px;
+    }
+    .bubble{ width:10px; height:10px; border-radius:999px; background: var(--good); }
+    .bubble.idle{ background: var(--warn); }
+    .bubble.offline{ background: #6b7280; }
+
+    .log{ display:flex; flex-direction:column; gap:8px; }
+    .logItem{
+      font-size:12px;
+      color: var(--muted);
+      line-height:1.3;
+      border-left: 3px solid rgba(88,101,242,.45);
+      padding-left:8px;
+    }
+
+    /* Modal */
+    .modalBackdrop{
+      position:fixed; inset:0;
+      background: rgba(0,0,0,.55);
+      display:none;
+      align-items:center;
+      justify-content:center;
+      padding:16px;
+      z-index:50;
+    }
+    .modal{
+      width:min(560px, 100%);
+      background: rgba(20,24,36,.98);
+      border:1px solid var(--line);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    .modal header{
+      padding:12px;
+      border-bottom:1px solid var(--line);
+      display:flex; align-items:center; justify-content:space-between; gap:8px;
+    }
+    .modal header .h{ font-weight:900; }
+    .modal main{ padding:12px; display:flex; flex-direction:column; gap:10px; }
+    .field label{ display:block; color:var(--muted); font-size:12px; margin-bottom:6px; }
+    .field input, .field select{
+      width:100%;
+      padding:10px;
+      border-radius:12px;
+      border:1px solid var(--line);
+      background: rgba(27,33,51,.85);
+      color:var(--text);
+      outline:none;
+    }
+    .modal footer{
+      padding:12px;
+      border-top:1px solid var(--line);
+      display:flex;
+      justify-content:flex-end;
+      gap:8px;
+    }
+    .danger{ border-color: rgba(239,68,68,.5) !important; }
+    .danger:hover{ background: rgba(239,68,68,.10) !important; border-color: rgba(239,68,68,.85) !important; }
+
+    /* Responsive */
+    @media (max-width: 1100px){
+      .app{ grid-template-columns: 72px 260px 1fr; }
+      .activity{ display:none; }
+    }
+    @media (max-width: 760px){
+      .app{ grid-template-columns: 72px 1fr; }
+      .channels{ display:none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Servers -->
+    <section class="col servers">
+      <header>
+        <div class="pill">POC</div>
+      </header>
+      <div class="serverList" id="serverList"></div>
+      <div style="padding:10px;">
+        <button class="addBtn" id="addServerBtn" title="Add server">+</button>
+      </div>
+    </section>
+
+    <!-- Channels / Threads -->
+    <section class="col channels">
+      <header>
+        <div class="titleStack">
+          <div class="serverName" id="serverName">Server</div>
+          <div class="serverMeta" id="serverMeta">Channels • Threads</div>
+        </div>
+        <div class="row">
+          <button class="smallBtn" id="addChannelBtn">+ Channel</button>
+          <button class="smallBtn" id="addThreadBtn">+ Thread</button>
+        </div>
+      </header>
+      <main>
+        <div class="sectionLabel">Channels <span class="badge" id="chanCount">0</span></div>
+        <div class="chanList" id="channelList"></div>
+
+        <div style="height:8px;"></div>
+
+        <div class="sectionLabel">Threads <span class="badge" id="threadCount">0</span></div>
+        <div class="chanList" id="threadList"></div>
+      </main>
+    </section>
+
+    <!-- Chat -->
+    <section class="col chat">
+      <header>
+        <div class="chatTitle">
+          <div class="top">
+            <span class="hash">#</span>
+            <span id="chatTitle" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">general</span>
+          </div>
+          <div class="desc" id="chatDesc">Front-end only • localStorage • simulated “seen by”</div>
+        </div>
+        <div class="row">
+          <div class="chip"><span class="dotOnline"></span><span id="onlineCount">0 online</span></div>
+          <button class="smallBtn" id="seedBtn" title="Add sample messages">Seed</button>
+        </div>
+      </header>
+
+      <main id="messageList"></main>
+
+      <div class="composer">
+        <div class="avatar" id="meAvatar">ME</div>
+        <textarea id="composer" placeholder="Message #channel (Shift+Enter for newline)"></textarea>
+        <button class="sendBtn" id="sendBtn">Send</button>
+      </div>
+    </section>
+
+    <!-- Activity -->
+    <section class="col activity">
+      <header>
+        <div style="font-weight:900;">Activity</div>
+        <button class="smallBtn" id="togglePresenceBtn">Simulate</button>
+      </header>
+      <main>
+        <div class="card">
+          <h3>People</h3>
+          <div class="people" id="peopleList"></div>
+        </div>
+
+        <div class="card">
+          <h3>Event log</h3>
+          <div class="log" id="eventLog"></div>
+        </div>
+
+        <div class="card">
+          <h3>POC notes</h3>
+          <div class="logItem">GitHub Pages is static. For real auth, realtime, and “seen by”, you’ll add a backend later (Firebase/Supabase/WebSocket server).</div>
+          <div class="logItem">This demo stores everything in <b>localStorage</b> only.</div>
+        </div>
+      </main>
+    </section>
+  </div>
+
+  <!-- Modal -->
+  <div class="modalBackdrop" id="modalBackdrop">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <header>
+        <div class="h" id="modalTitle">Create</div>
+        <button class="iconBtn" id="closeModalBtn">✕</button>
+      </header>
+      <main id="modalBody"></main>
+      <footer>
+        <button class="smallBtn" id="cancelModalBtn">Cancel</button>
+        <button class="smallBtn" id="okModalBtn">Create</button>
+      </footer>
+    </div>
+  </div>
+
+<script>
+/**
+ * Discord-like POC for GitHub Pages
+ * - Front-end only (static)
+ * - Data stored in localStorage
+ * - "Seen by" is simulated (you can mark viewers manually)
+ */
+
+const LS_KEY = "discord_poc_v1";
+
+function uid(prefix="id"){
+  return prefix + "_" + Math.random().toString(16).slice(2) + "_" + Date.now().toString(16);
+}
+function now(){
+  const d = new Date();
+  return d.toLocaleString(undefined, { month:"short", day:"2-digit", hour:"2-digit", minute:"2-digit" });
+}
+function initials(name){
+  const parts = name.trim().split(/\s+/);
+  const a = parts[0]?.[0] ?? "U";
+  const b = parts.length > 1 ? parts[parts.length-1][0] : "";
+  return (a+b).toUpperCase();
+}
+
+const defaultState = {
+  me: { id:"me", name:"You", avatar:"ME" },
+  people: [
+    { id:"p1", name:"Mindy", status:"online" },
+    { id:"p2", name:"Connie", status:"idle" },
+    { id:"p3", name:"Stevi", status:"online" },
+    { id:"p4", name:"Sheri", status:"offline" }
+  ],
+  servers: [
+    {
+      id: "srv1",
+      name: "Everything Breaks (POC)",
+      channels: [
+        { id:"ch1", name:"general", desc:"Company-wide chat" },
+        { id:"ch2", name:"it-support", desc:"Tickets, outages, fixes" },
+        { id:"ch3", name:"sales-floor", desc:"Live updates + quick asks" }
+      ],
+      threads: [
+        { id:"th1", name:"Slow CRM pages", parentChannelId:"ch2" },
+        { id:"th2", name:"Daily leaderboard tweaks", parentChannelId:"ch3" }
+      ],
+      messages: {
+        ch1: [],
+        ch2: [],
+        ch3: [],
+        th1: [],
+        th2: []
+      }
+    }
+  ],
+  ui: { activeServerId:"srv1", activeRoomId:"ch1", activeRoomType:"channel" },
+  events: []
+};
+
+function loadState(){
+  const raw = localStorage.getItem(LS_KEY);
+  if(!raw) return structuredClone(defaultState);
+  try { return JSON.parse(raw); } catch { return structuredClone(defaultState); }
+}
+function saveState(){
+  localStorage.setItem(LS_KEY, JSON.stringify(state));
+}
+
+let state = loadState();
+
+// DOM
+const serverList = document.getElementById("serverList");
+const serverName = document.getElementById("serverName");
+const serverMeta = document.getElementById("serverMeta");
+const channelList = document.getElementById("channelList");
+const threadList = document.getElementById("threadList");
+const chanCount = document.getElementById("chanCount");
+const threadCount = document.getElementById("threadCount");
+
+const chatTitle = document.getElementById("chatTitle");
+const chatDesc = document.getElementById("chatDesc");
+const messageList = document.getElementById("messageList");
+const composer = document.getElementById("composer");
+const sendBtn = document.getElementById("sendBtn");
+const seedBtn = document.getElementById("seedBtn");
+
+const peopleList = document.getElementById("peopleList");
+const onlineCount = document.getElementById("onlineCount");
+const eventLog = document.getElementById("eventLog");
+
+const addServerBtn = document.getElementById("addServerBtn");
+const addChannelBtn = document.getElementById("addChannelBtn");
+const addThreadBtn = document.getElementById("addThreadBtn");
+const togglePresenceBtn = document.getElementById("togglePresenceBtn");
+
+const meAvatar = document.getElementById("meAvatar");
+
+// Modal
+const modalBackdrop = document.getElementById("modalBackdrop");
+const modalTitle = document.getElementById("modalTitle");
+const modalBody = document.getElementById("modalBody");
+const closeModalBtn = document.getElementById("closeModalBtn");
+const cancelModalBtn = document.getElementById("cancelModalBtn");
+const okModalBtn = document.getElementById("okModalBtn");
+let modalResolve = null;
+
+function logEvent(text){
+  state.events.unshift({ id:uid("ev"), time: now(), text });
+  state.events = state.events.slice(0, 30);
+  saveState();
+  renderEvents();
+}
+
+function getActiveServer(){
+  return state.servers.find(s => s.id === state.ui.activeServerId) ?? state.servers[0];
+}
+function getActiveRoom(server){
+  const roomId = state.ui.activeRoomId;
+  const isThread = state.ui.activeRoomType === "thread";
+  if(isThread) return server.threads.find(t => t.id === roomId);
+  return server.channels.find(c => c.id === roomId);
+}
+function ensureRoomMessages(server){
+  for(const c of server.channels){
+    if(!server.messages[c.id]) server.messages[c.id] = [];
+  }
+  for(const t of server.threads){
+    if(!server.messages[t.id]) server.messages[t.id] = [];
+  }
+}
+
+function openModal({ title, fields, okText="Create" }){
+  modalTitle.textContent = title;
+  modalBody.innerHTML = "";
+  okModalBtn.textContent = okText;
+
+  const inputs = {};
+  for(const f of fields){
+    const wrap = document.createElement("div");
+    wrap.className = "field";
+    const label = document.createElement("label");
+    label.textContent = f.label;
+    wrap.appendChild(label);
+
+    let el;
+    if(f.type === "select"){
+      el = document.createElement("select");
+      for(const opt of f.options){
+        const o = document.createElement("option");
+        o.value = opt.value;
+        o.textContent = opt.label;
+        el.appendChild(o);
+      }
+      if(f.value != null) el.value = f.value;
+    } else {
+      el = document.createElement("input");
+      el.type = f.type ?? "text";
+      if(f.placeholder) el.placeholder = f.placeholder;
+      if(f.value != null) el.value = f.value;
+    }
+    wrap.appendChild(el);
+    modalBody.appendChild(wrap);
+    inputs[f.key] = el;
+  }
+
+  modalBackdrop.style.display = "flex";
+  setTimeout(() => {
+    const first = Object.values(inputs)[0];
+    if(first) first.focus();
+  }, 0);
+
+  return new Promise((resolve) => {
+    modalResolve = () => {
+      const out = {};
+      for(const [k, el] of Object.entries(inputs)){
+        out[k] = el.value?.trim();
+      }
+      resolve(out);
+    };
+  });
+}
+function closeModal(){
+  modalBackdrop.style.display = "none";
+  modalResolve = null;
+}
+
+closeModalBtn.onclick = closeModal;
+cancelModalBtn.onclick = closeModal;
+modalBackdrop.addEventListener("click", (e) => {
+  if(e.target === modalBackdrop) closeModal();
+});
+okModalBtn.onclick = () => {
+  if(modalResolve) modalResolve();
+  closeModal();
+};
+
+function renderServers(){
+  serverList.innerHTML = "";
+  for(const s of state.servers){
+    const btn = document.createElement("button");
+    btn.className = "serverBtn" + (s.id === state.ui.activeServerId ? " active" : "");
+    btn.innerHTML = `<span class="dot"></span><span>${initials(s.name).slice(0,2)}</span>`;
+    btn.title = s.name;
+    btn.onclick = () => {
+      state.ui.activeServerId = s.id;
+      // pick first channel
+      state.ui.activeRoomType = "channel";
+      state.ui.activeRoomId = s.channels[0]?.id ?? "";
+      saveState();
+      logEvent(`Switched server to "${s.name}"`);
+      renderAll();
+    };
+    serverList.appendChild(btn);
+  }
+}
+
+function renderChannels(){
+  const server = getActiveServer();
+  ensureRoomMessages(server);
+
+  serverName.textContent = server.name;
+  serverMeta.textContent = `${server.channels.length} channels • ${server.threads.length} threads`;
+
+  channelList.innerHTML = "";
+  threadList.innerHTML = "";
+  chanCount.textContent = server.channels.length;
+  threadCount.textContent = server.threads.length;
+
+  for(const c of server.channels){
+    const btn = document.createElement("button");
+    btn.className = "chanBtn" + (state.ui.activeRoomType==="channel" && state.ui.activeRoomId===c.id ? " active" : "");
+    const unread = Math.min(server.messages[c.id]?.length ?? 0, 99);
+    btn.innerHTML = `
+      <div class="chanLeft">
+        <span class="hash">#</span>
+        <span class="chanName">${c.name}</span>
+      </div>
+      <span class="badge" title="Message count">${unread}</span>
+    `;
+    btn.onclick = () => {
+      state.ui.activeRoomType = "channel";
+      state.ui.activeRoomId = c.id;
+      saveState();
+      logEvent(`Opened #${c.name}`);
+      renderChat();
+      renderChannels();
+    };
+    channelList.appendChild(btn);
+  }
+
+  for(const t of server.threads){
+    const btn = document.createElement("button");
+    btn.className = "chanBtn" + (state.ui.activeRoomType==="thread" && state.ui.activeRoomId===t.id ? " active" : "");
+    const unread = Math.min(server.messages[t.id]?.length ?? 0, 99);
+    const parent = server.channels.find(c => c.id === t.parentChannelId);
+    btn.innerHTML = `
+      <div class="chanLeft">
+        <span style="color:var(--muted); font-weight:900;">↳</span>
+        <span class="chanName">${t.name}</span>
+      </div>
+      <span class="badge" title="Message count">${unread}</span>
+    `;
+    btn.title = parent ? `Thread in #${parent.name}` : "Thread";
+    btn.onclick = () => {
+      state.ui.activeRoomType = "thread";
+      state.ui.activeRoomId = t.id;
+      saveState();
+      logEvent(`Opened thread "${t.name}"`);
+      renderChat();
+      renderChannels();
+    };
+    threadList.appendChild(btn);
+  }
+}
+
+function renderPeople(){
+  peopleList.innerHTML = "";
+  const online = state.people.filter(p => p.status === "online").length;
+  onlineCount.textContent = `${online} online`;
+
+  for(const p of state.people){
+    const row = document.createElement("div");
+    row.className = "person";
+    const bubbleClass = p.status === "online" ? "" : (p.status === "idle" ? "idle" : "offline");
+    row.innerHTML = `
+      <div class="left">
+        <div class="avatar">${initials(p.name).slice(0,2)}</div>
+        <div style="min-width:0;">
+          <div class="name" style="font-weight:800; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${p.name}</div>
+          <div class="status"><span class="bubble ${bubbleClass}"></span>${p.status}</div>
+        </div>
+      </div>
+      <button class="iconBtn" title="Toggle status">↻</button>
+    `;
+    row.querySelector("button").onclick = () => {
+      p.status = p.status === "online" ? "idle" : (p.status === "idle" ? "offline" : "online");
+      saveState();
+      logEvent(`Presence: ${p.name} is now ${p.status}`);
+      renderPeople();
+      renderChat(); // affects seen-by sim options
+    };
+    peopleList.appendChild(row);
+  }
+}
+
+function renderEvents(){
+  eventLog.innerHTML = "";
+  for(const e of state.events){
+    const div = document.createElement("div");
+    div.className = "logItem";
+    div.textContent = `[${e.time}] ${e.text}`;
+    eventLog.appendChild(div);
+  }
+}
+
+function setChatHeader(room, server){
+  if(!room){
+    chatTitle.textContent = "No room";
+    chatDesc.textContent = "Create a channel or thread to start.";
+    return;
+  }
+  if(state.ui.activeRoomType === "channel"){
+    chatTitle.textContent = room.name;
+    chatDesc.textContent = room.desc || "Channel";
+  } else {
+    const parent = server.channels.find(c => c.id === room.parentChannelId);
+    chatTitle.textContent = room.name;
+    chatDesc.textContent = parent ? `Thread in #${parent.name}` : "Thread";
+  }
+}
+
+function renderChat(){
+  const server = getActiveServer();
+  ensureRoomMessages(server);
+  const room = getActiveRoom(server);
+  setChatHeader(room, server);
+
+  const msgs = room ? (server.messages[room.id] ?? []) : [];
+  messageList.innerHTML = "";
+
+  for(const m of msgs){
+    const wrap = document.createElement("div");
+    wrap.className = "msg";
+
+    const seenNames = (m.seenBy ?? []).map(id => {
+      if(id === state.me.id) return state.me.name;
+      return state.people.find(p => p.id === id)?.name ?? "Unknown";
+    });
+
+    wrap.innerHTML = `
+      <div class="msgTop">
+        <div class="author">
+          <div class="avatar">${initials(m.authorName).slice(0,2)}</div>
+          <div class="authorMeta">
+            <div class="nameLine">
+              <div class="name">${m.authorName}</div>
+              <div class="time">${m.time}</div>
+              ${m.pinned ? `<span class="badge">PINNED</span>` : ``}
+            </div>
+          </div>
+        </div>
+        <div class="msgActions">
+          <button class="iconBtn" data-act="seen" title="Simulate viewers">Seen</button>
+          <button class="iconBtn" data-act="react" title="Add reaction">+🙂</button>
+          <button class="iconBtn" data-act="pin" title="Pin/unpin">📌</button>
+          <button class="iconBtn danger" data-act="del" title="Delete">🗑</button>
+        </div>
+      </div>
+      <div class="msgBody">${escapeHtml(m.text)}</div>
+      <div class="msgFooter">
+        <div class="seenBy">
+          <span style="color:var(--muted); font-weight:800;">Seen by</span>
+          ${(seenNames.length ? seenNames : ["—"]).map(n => `<span class="mini">${escapeHtml(n)}</span>`).join("")}
+        </div>
+        <div class="reactions">
+          ${(m.reactions ?? []).map(r => `<span class="react" data-react="${escapeHtml(r.emoji)}">${escapeHtml(r.emoji)} ${r.count}</span>`).join("")}
+        </div>
+      </div>
+    `;
+
+    // Actions
+    wrap.querySelector('[data-act="del"]').onclick = () => {
+      if(!confirm("Delete this message?")) return;
+      const arr = server.messages[room.id];
+      const idx = arr.findIndex(x => x.id === m.id);
+      if(idx >= 0) arr.splice(idx, 1);
+      saveState();
+      logEvent("Deleted a message");
+      renderChat();
+      renderChannels();
+    };
+
+    wrap.querySelector('[data-act="pin"]').onclick = () => {
+      m.pinned = !m.pinned;
+      saveState();
+      logEvent(m.pinned ? "Pinned a message" : "Unpinned a message");
+      renderChat();
+    };
+
+    wrap.querySelector('[data-act="react"]').onclick = async () => {
+      const out = await openModal({
+        title: "Add reaction",
+        okText: "Add",
+        fields: [
+          { key:"emoji", label:"Emoji (try 🙂🔥✅🎉)", placeholder:"🙂" }
+        ]
+      });
+      const emoji = out.emoji || "🙂";
+      m.reactions = m.reactions ?? [];
+      const found = m.reactions.find(x => x.emoji === emoji);
+      if(found) found.count++;
+      else m.reactions.push({ emoji, count: 1 });
+      saveState();
+      logEvent(`Reaction added: ${emoji}`);
+      renderChat();
+    };
+
+    wrap.querySelector('[data-act="seen"]').onclick = async () => {
+      // Simulate "seen by": choose multiple people quickly by toggling
+      const options = [
+        { value: state.me.id, label: state.me.name + " (you)" },
+        ...state.people.map(p => ({ value: p.id, label: `${p.name} (${p.status})` }))
+      ];
+      // We'll use a simple trick: modal with comma-separated IDs/names
+      const out = await openModal({
+        title: "Simulate viewers",
+        okText: "Apply",
+        fields: [
+          { key:"names", label:"Seen by (comma-separated names)", placeholder:"Mindy, Connie" }
+        ]
+      });
+      const names = (out.names || "").split(",").map(s => s.trim()).filter(Boolean);
+      const ids = [];
+      for(const n of names){
+        if(n.toLowerCase() === "you") ids.push(state.me.id);
+        const p = state.people.find(x => x.name.toLowerCase() === n.toLowerCase());
+        if(p) ids.push(p.id);
+      }
+      // Always include author sees their own message
+      if(!ids.includes(m.authorId)) ids.push(m.authorId);
+      // Optional: include me if I opened the "seen" modal
+      if(!ids.includes(state.me.id)) ids.push(state.me.id);
+
+      m.seenBy = Array.from(new Set([...(m.seenBy ?? []), ...ids]));
+      saveState();
+      logEvent("Updated seen-by list");
+      renderChat();
+    };
+
+    // Reaction click increments
+    for(const chip of wrap.querySelectorAll(".react")){
+      chip.onclick = () => {
+        const emoji = chip.getAttribute("data-react");
+        const found = (m.reactions ?? []).find(x => x.emoji === emoji);
+        if(found) found.count++;
+        saveState();
+        renderChat();
+      };
+    }
+
+    messageList.appendChild(wrap);
+  }
+
+  // auto-scroll bottom
+  messageList.scrollTop = messageList.scrollHeight;
+}
+
+function escapeHtml(str){
+  return (str ?? "")
+    .replaceAll("&","&amp;")
+    .replaceAll("<","&lt;")
+    .replaceAll(">","&gt;")
+    .replaceAll('"',"&quot;")
+    .replaceAll("'","&#039;");
+}
+
+function sendMessage(){
+  const txt = composer.value.trim();
+  if(!txt) return;
+
+  const server = getActiveServer();
+  const room = getActiveRoom(server);
+  if(!room) return;
+
+  const msg = {
+    id: uid("msg"),
+    authorId: state.me.id,
+    authorName: state.me.name,
+    time: now(),
+    text: txt,
+    pinned: false,
+    reactions: [],
+    seenBy: [state.me.id] // you saw what you sent :)
+  };
+
+  server.messages[room.id].push(msg);
+  composer.value = "";
+  saveState();
+  logEvent(`Message sent in ${state.ui.activeRoomType === "channel" ? "#" : "thread "} ${room.name}`);
+  renderChat();
+  renderChannels();
+}
+
+sendBtn.onclick = sendMessage;
+composer.addEventListener("keydown", (e) => {
+  if(e.key === "Enter" && !e.shiftKey){
+    e.preventDefault();
+    sendMessage();
+  }
+});
+
+seedBtn.onclick = () => {
+  const server = getActiveServer();
+  const room = getActiveRoom(server);
+  if(!room) return;
+
+  const samples = [
+    { who:"Mindy", text:"Quick update: queue timers look better now. Still seeing some slow loads though." },
+    { who:"Connie", text:"Can we make a thread for CRM performance? Might need to log timestamps." },
+    { who:"Stevi", text:"Sales asked if we can see who read the announcement in #general." },
+    { who:"You", text:"POC: this UI is static, but we can simulate ‘seen by’ and later wire it to a backend." }
+  ];
+
+  for(const s of samples){
+    const isMe = s.who === "You";
+    const pid = isMe ? state.me.id : (state.people.find(p => p.name === s.who)?.id ?? "pX");
+    const msg = {
+      id: uid("msg"),
+      authorId: pid,
+      authorName: s.who,
+      time: now(),
+      text: s.text,
+      pinned: false,
+      reactions: [],
+      seenBy: [pid]
+    };
+    // simulate some viewers
+    if(Math.random() > 0.4){
+      msg.seenBy.push(state.me.id);
+      const extra = state.people.filter(p => p.status !== "offline").slice(0, 2).map(p => p.id);
+      msg.seenBy.push(...extra);
+      msg.seenBy = Array.from(new Set(msg.seenBy));
+    }
+    server.messages[room.id].push(msg);
+  }
+
+  saveState();
+  logEvent("Seeded sample messages");
+  renderChat();
+  renderChannels();
+};
+
+addServerBtn.onclick = async () => {
+  const out = await openModal({
+    title: "Create server",
+    okText: "Create",
+    fields: [
+      { key:"name", label:"Server name", placeholder:"My Server" }
+    ]
+  });
+  const name = out.name || "New Server";
+  const srv = {
+    id: uid("srv"),
+    name,
+    channels: [{ id: uid("ch"), name:"general", desc:"Start here" }],
+    threads: [],
+    messages: {}
+  };
+  srv.messages[srv.channels[0].id] = [];
+  state.servers.push(srv);
+  state.ui.activeServerId = srv.id;
+  state.ui.activeRoomType = "channel";
+  state.ui.activeRoomId = srv.channels[0].id;
+  saveState();
+  logEvent(`Created server "${name}"`);
+  renderAll();
+};
+
+addChannelBtn.onclick = async () => {
+  const server = getActiveServer();
+  const out = await openModal({
+    title: "Create channel",
+    okText: "Create",
+    fields: [
+      { key:"name", label:"Channel name", placeholder:"e.g. announcements" },
+      { key:"desc", label:"Description", placeholder:"What is this channel for?" }
+    ]
+  });
+  const name = (out.name || "new-channel").replace(/\s+/g,"-").toLowerCase();
+  const desc = out.desc || "";
+  const ch = { id: uid("ch"), name, desc };
+  server.channels.push(ch);
+  server.messages[ch.id] = [];
+  state.ui.activeRoomType = "channel";
+  state.ui.activeRoomId = ch.id;
+  saveState();
+  logEvent(`Created channel #${name}`);
+  renderAll();
+};
+
+addThreadBtn.onclick = async () => {
+  const server = getActiveServer();
+  const channelOptions = server.channels.map(c => ({ value:c.id, label:`#${c.name}` }));
+  const out = await openModal({
+    title: "Create thread",
+    okText: "Create",
+    fields: [
+      { key:"name", label:"Thread name", placeholder:"e.g. Q1 bug bash" },
+      { key:"parent", label:"Parent channel", type:"select", options: channelOptions, value: channelOptions[0]?.value }
+    ]
+  });
+  const name = out.name || "New thread";
+  const parent = out.parent || server.channels[0]?.id;
+  const th = { id: uid("th"), name, parentChannelId: parent };
+  server.threads.push(th);
+  server.messages[th.id] = [];
+  state.ui.activeRoomType = "thread";
+  state.ui.activeRoomId = th.id;
+  saveState();
+  logEvent(`Created thread "${name}"`);
+  renderAll();
+};
+
+togglePresenceBtn.onclick = () => {
+  for(const p of state.people){
+    const r = Math.random();
+    p.status = r < 0.5 ? "online" : (r < 0.75 ? "idle" : "offline");
+  }
+  saveState();
+  logEvent("Simulated presence changes");
+  renderPeople();
+};
+
+function renderAll(){
+  renderServers();
+  renderChannels();
+  renderChat();
+  renderPeople();
+  renderEvents();
+  meAvatar.textContent = state.me.avatar || initials(state.me.name).slice(0,2);
+}
+
+renderAll();
+</script>
+</body>
+</html>
